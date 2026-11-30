@@ -27,6 +27,16 @@ SEGMENT_SECONDS="${SEGMENT_SECONDS:-19800}"
 RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-6}"
 
+# Integrity gate (added 2026-11-30): never stream a corrupt stitch.
+# The proven video is ~195 MB and 3236s; refuse loudly if either is off.
+if [ ! -f "${VIDEO_FILE}" ]; then echo "FAIL: ${VIDEO_FILE} missing"; exit 1; fi
+SIZE=$(stat -c%s "${VIDEO_FILE}")
+echo "video size: ${SIZE} bytes"
+if [ "${SIZE}" -lt 100000000 ]; then echo "FAIL: video too small - corrupt download/stitch"; exit 1; fi
+DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "${VIDEO_FILE}")
+echo "video duration: ${DUR}s"
+awk "BEGIN{exit !(${DUR} > 3100 && ${DUR} < 3400)}" || { echo "FAIL: unexpected duration"; exit 1; }
+
 START_TS=$(date +%s)
 ATTEMPT=0
 while true; do
