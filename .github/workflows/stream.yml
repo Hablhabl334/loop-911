@@ -47,4 +47,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sleep 60
-          gh workflow run stream.yml --ref main
+          for i in 1 2 3; do gh workflow run stream.yml --ref main && break || sleep 20; done
