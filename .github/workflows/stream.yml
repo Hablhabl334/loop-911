@@ -22,11 +22,22 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-      - name: Install ffmpeg
+
+      - name: Get ffmpeg (static build from the assets release; apt fallback)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          ffmpeg -version | head -1
+          if curl -fsSL -o ffmpeg.tar.xz "https://github.com/Hablhabl334/loop-911/releases/download/assets/ffmpeg.tar.xz" \
+             && echo "edddcf67fb01844e811233f9ad63e3347b9d8e07201935d4331d7c51f4290ed6  ffmpeg.tar.xz" | sha256sum -c - \
+             && tar -xJf ffmpeg.tar.xz --no-same-owner \
+             && chmod +x ffmpeg \
+             && ./ffmpeg -version | head -1; then
+            echo "$PWD" >> "$GITHUB_PATH"
+            echo "Static ffmpeg from the assets release is ready."
+          else
+            echo "Static ffmpeg path failed - falling back to apt install."
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+            ffmpeg -version | head -1
+          fi
 
       - name: Download the loop video from the repo release
         env:
