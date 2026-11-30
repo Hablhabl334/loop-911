@@ -27,7 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download assets --pattern "video.mp4" --output video.mp4
+          gh release download assets --pattern "video.mp4.part-*" --dir parts
+          cat parts/video.mp4.part-00 parts/video.mp4.part-01 parts/video.mp4.part-02 parts/video.mp4.part-03 > video.mp4
           ls -la video.mp4
 
       - name: Stream one broadcast segment
