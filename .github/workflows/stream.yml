@@ -20,8 +20,7 @@ jobs:
   stream:
     runs-on: ubuntu-latest
     timeout-minutes: 355
-    steps:
-      - uses: actions/checkout@v4
+    steps:      - uses: actions/checkout@v4
 
       - name: Get ffmpeg (static build from the assets release; apt fallback)
         run: |
