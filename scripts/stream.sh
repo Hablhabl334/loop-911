@@ -7,6 +7,12 @@
 # the full segment or is cut at a ~54-min loop boundary is the trial
 # watcher's decision (Habl's final rule, 2026-11-30 ~17:54): at each
 # boundary, >10 watching = keep riding, <=10 = end and rebirth.
+#
+# Resilience (added 2026-11-30 ~18:25): if ffmpeg dies mid-segment (RTMP
+# drop, transient network failure), retry it inside the SAME run after a
+# 10s pause. YouTube's grace window reattaches a quick reconnect to the
+# SAME broadcast, so a drop no longer ends the broadcast early. Elapsed
+# time is tracked across attempts so the total never exceeds the cap.
 set -euo pipefail
 
 : "${YOUTUBE_STREAM_KEY:?missing YOUTUBE_STREAM_KEY}"
@@ -19,16 +25,40 @@ VIDEO_FILE="${VIDEO_FILE:-video.mp4}"
 LOOP_COUNT="${LOOP_COUNT:-6}"
 SEGMENT_SECONDS="${SEGMENT_SECONDS:-19800}"
 RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
+MAX_ATTEMPTS="${MAX_ATTEMPTS:-6}"
 
-# Source: 480x854 vertical. Upscale to 1080x1920 so YouTube assigns the HD
-# bitrate ladder. Stream-time re-encode, x264 veryfast, 2s keyframes
-# (YouTube live requirement), 6000 kbps (inside the 1080p30 live range).
-ffmpeg -hide_banner -loglevel warning -stats \
-  -re -stream_loop "${LOOP_COUNT}" -i "${VIDEO_FILE}" -t "${SEGMENT_SECONDS}" \
-  -vf "scale=1080:1920:flags=lanczos,fps=30,format=yuv420p" \
-  -c:v libx264 -preset veryfast -b:v 6000k -maxrate 6000k -bufsize 12000k \
-  -g 60 -keyint_min 60 -sc_threshold 0 \
-  -c:a aac -b:a 128k -ar 44100 \
-  -f flv "${RTMP_URL}"
-
-echo "Broadcast segment finished cleanly."
+START_TS=$(date +%s)
+ATTEMPT=0
+while true; do
+  NOW_TS=$(date +%s)
+  ELAPSED=$(( NOW_TS - START_TS ))
+  REMAINING=$(( SEGMENT_SECONDS - ELAPSED ))
+  if [ "${REMAINING}" -le 0 ]; then
+    echo "Segment cap reached across attempts. Broadcast segment finished."
+    break
+  fi
+  ATTEMPT=$(( ATTEMPT + 1 ))
+  echo "ffmpeg attempt ${ATTEMPT}/${MAX_ATTEMPTS}: streaming ${REMAINING}s of this segment."
+  # Source: 480x854 vertical. Upscale to 1080x1920 so YouTube assigns the HD
+  # bitrate ladder. Stream-time re-encode, x264 veryfast, 2s keyframes
+  # (YouTube live requirement), 6000 kbps (inside the 1080p30 live range).
+  FFMPEG_RC=0
+  ffmpeg -hide_banner -loglevel warning -stats \
+    -re -stream_loop "${LOOP_COUNT}" -i "${VIDEO_FILE}" -t "${REMAINING}" \
+    -vf "scale=1080:1920:flags=lanczos,fps=30,format=yuv420p" \
+    -c:v libx264 -preset veryfast -b:v 6000k -maxrate 6000k -bufsize 12000k \
+    -g 60 -keyint_min 60 -sc_threshold 0 \
+    -c:a aac -b:a 128k -ar 44100 \
+    -f flv "${RTMP_URL}" || FFMPEG_RC=$?
+  if [ "${FFMPEG_RC}" -eq 0 ]; then
+    echo "Broadcast segment finished cleanly."
+    break
+  fi
+  echo "ffmpeg exited with code ${FFMPEG_RC} on attempt ${ATTEMPT}."
+  if [ "${ATTEMPT}" -ge "${MAX_ATTEMPTS}" ]; then
+    echo "All ${MAX_ATTEMPTS} attempts failed - giving up this segment (handover still fires)."
+    exit 1
+  fi
+  echo "Retrying in 10s - inside YouTube's reconnect grace window, so the same broadcast should reattach."
+  sleep 10
+done
