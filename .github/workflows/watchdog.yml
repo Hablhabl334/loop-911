@@ -1,0 +1,33 @@
+name: loop-watchdog
+
+# Guardian: every 30 minutes, if no stream run is active or queued,
+# dispatch one. Self-heals a broken handoff chain. Never dispatches a
+# second run while one is alive (stream.yml also serialises itself with
+# its concurrency group).
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch a segment if the chain is dead
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ACTIVE=$(gh run list --workflow stream.yml --status in_progress --json databaseId --jq 'length')
+          QUEUED=$(gh run list --workflow stream.yml --status queued --json databaseId --jq 'length')
+          echo "active=$ACTIVE queued=$QUEUED"
+          if [ "$ACTIVE" = "0" ] && [ "$QUEUED" = "0" ]; then
+            gh workflow run stream.yml --ref main
+            echo "Chain was dead - dispatched a new segment."
+          else
+            echo "Chain alive - nothing to do."
+          fi

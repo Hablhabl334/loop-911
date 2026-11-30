@@ -1,0 +1,44 @@
+name: loop-stream
+
+# One run = one broadcast segment (~5h24m: the 54-min video looped 6 times).
+# When a run finishes, it dispatches the next run, so the channel is live
+# 24/7 in bankable <12h segments. The watchdog (watchdog.yml) restarts the
+# chain if a handoff ever fails.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: loop-stream
+  cancel-in-progress: false
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the loop video from the repo release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download assets --pattern "video.mp4" --output video.mp4
+          ls -la video.mp4
+
+      - name: Stream one broadcast segment
+        env:
+          YOUTUBE_STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
+        run: bash scripts/stream.sh
+
+      - name: Hand over to the next segment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          gh workflow run stream.yml --ref main
