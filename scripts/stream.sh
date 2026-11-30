@@ -9,15 +9,19 @@ set -euo pipefail
 : "${YOUTUBE_STREAM_KEY:?missing YOUTUBE_STREAM_KEY}"
 
 VIDEO_FILE="${VIDEO_FILE:-video.mp4}"
-# Source is 3236s (~54 min). 5 = 6 plays = ~5h24m per broadcast.
-LOOP_COUNT="${LOOP_COUNT:-5}"
+# Source is 3236s (~54 min). LOOP_COUNT 6 = 7 plays of material (22,652s),
+# and -t caps the broadcast at exactly 19,800s = 5h30m (Habl's safety
+# setting, 2026-11-30): 330 min streaming + ~6 min setup/handover stays
+# well under the workflow's 355-min timeout and GitHub's 360-min wall.
+LOOP_COUNT="${LOOP_COUNT:-6}"
+SEGMENT_SECONDS="${SEGMENT_SECONDS:-19800}"
 RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
 
 # Source: 480x854 vertical. Upscale to 1080x1920 so YouTube assigns the HD
 # bitrate ladder. Stream-time re-encode, x264 veryfast, 2s keyframes
 # (YouTube live requirement), 6000 kbps (inside the 1080p30 live range).
 ffmpeg -hide_banner -loglevel warning -stats \
-  -re -stream_loop "${LOOP_COUNT}" -i "${VIDEO_FILE}" \
+  -re -stream_loop "${LOOP_COUNT}" -i "${VIDEO_FILE}" -t "${SEGMENT_SECONDS}" \
   -vf "scale=1080:1920:flags=lanczos,fps=30,format=yuv420p" \
   -c:v libx264 -preset veryfast -b:v 6000k -maxrate 6000k -bufsize 12000k \
   -g 60 -keyint_min 60 -sc_threshold 0 \
