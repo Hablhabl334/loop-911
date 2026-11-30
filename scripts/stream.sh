@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Loop-stream one broadcast segment.
-# One run = one YouTube broadcast: ffmpeg connects (auto-start begins the
-# broadcast), loops the source video LOOP_COUNT+1 times, then exits
-# (auto-stop ends the broadcast, YouTube archives it as a public video,
-# < 12h, so its watch hours qualify).
+# Stream one broadcast = exactly ONE play of the source video.
+# HABL'S CORRECTED RULE (2026-11-30 ~17:52): every broadcast is a single
+# play of the ~54-min video — when the play ends, ffmpeg exits, auto-stop
+# ends the broadcast, and the workflow's handover step immediately
+# dispatches the next run, which is born as a fresh broadcast starting on
+# the hook and ending on the climax. No looping inside a broadcast, ever.
 set -euo pipefail
 
 : "${YOUTUBE_STREAM_KEY:?missing YOUTUBE_STREAM_KEY}"
 
 VIDEO_FILE="${VIDEO_FILE:-video.mp4}"
-# Source is 3236s (~54 min). LOOP_COUNT 6 = 7 plays of material (22,652s),
-# and -t caps the broadcast at exactly 19,800s = 5h30m (Habl's safety
-# setting, 2026-11-30): 330 min streaming + ~6 min setup/handover stays
-# well under the workflow's 355-min timeout and GitHub's 360-min wall.
-LOOP_COUNT="${LOOP_COUNT:-6}"
-SEGMENT_SECONDS="${SEGMENT_SECONDS:-19800}"
+# Source is 3236s (~54 min). LOOP_COUNT 0 = play the input exactly once;
+# ffmpeg exits at end of input. SEGMENT_SECONDS is only a safety cap set
+# just above one play (3600s) in case anything hangs — a normal broadcast
+# ends at ~3236s, long before it.
+LOOP_COUNT="${LOOP_COUNT:-0}"
+SEGMENT_SECONDS="${SEGMENT_SECONDS:-3600}"
 RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
 
 # Source: 480x854 vertical. Upscale to 1080x1920 so YouTube assigns the HD
