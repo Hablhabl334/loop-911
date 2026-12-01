@@ -18,12 +18,13 @@ set -euo pipefail
 : "${YOUTUBE_STREAM_KEY:?missing YOUTUBE_STREAM_KEY}"
 
 VIDEO_FILE="${VIDEO_FILE:-video.mp4}"
-# Source is 3236s (~54 min). LOOP_COUNT 6 = 7 plays of material (22,652s),
-# and -t caps the broadcast at exactly 19,800s = 5h30m (Habl's safety
-# setting, 2026-11-30): 330 min streaming + ~6 min setup/handover stays
-# well under the workflow's 355-min timeout and GitHub's 360-min wall.
+# Material is looped LOOP_COUNT+1 times (plenty for either video), and
+# -t caps the broadcast at exactly 7,200s = 2h (Habl's session law,
+# 2026-12-01: sessions run 1-2h like the winning loop channels, never a
+# 5h30 marathon). 120 min streaming + setup/handover stays far under the
+# workflow's 355-min timeout and GitHub's 360-min wall.
 LOOP_COUNT="${LOOP_COUNT:-6}"
-SEGMENT_SECONDS="${SEGMENT_SECONDS:-19800}"
+SEGMENT_SECONDS="${SEGMENT_SECONDS:-7200}"
 RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-6}"
 
