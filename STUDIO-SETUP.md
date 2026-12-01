@@ -7,20 +7,14 @@ Shorts-feed truncation can't cut the hook):**
 Will He Press CALL? 911 Is Already Dialed 🔴 LIVE
 (earlier draft: He Has 911 Dialed for 54 Minutes… Will He Press Call?)
 
-**Description:**
-🔴 LIVE — He has 911 typed in and his finger on the call button.
-He never presses it. Or does he? The countdown restarts every 54 minutes.
-
-▶ The full loop runs nonstop. Stay to the end of a cycle — that's when his
-finger gets closest.
-
-New cycle every ~54 minutes. Streamed in segments; each segment is saved
-publicly so you can rewatch any cycle.
+**Description (SESSION LAW 2026-12-01 — one line only, like the winning loop channels):**
+Will He Press CALL? 911 Is Already Dialed 🔴 LIVE
+(The long spike-era description was replaced 2026-12-01 by Habl's order: short description or none.)
 
 **Tags:** 911 challenge, dont press it, countdown challenge, will he call,
 endurance challenge, live countdown, try not to call
 
-**Category:** Entertainment
+**Category:** DO NOT SET — leave whatever category the broadcast is born with (Habl's rule 2026-12-01: no category set by us, like the winners; the old "Entertainment" setting is retired)
 **Latency:** Normal · **DVR:** On · **Auto-start:** ON · **Auto-stop:** ON
 
 ## Pinned comment (Habl's text, verbatim — post in live chat, then pin)
@@ -53,15 +47,16 @@ were prepared but are NOT to be uploaded.
 
 **Title:** His Friend DARED Him 😱 911 Is Already Dialed 🔴 LIVE
 
-**Description:**
-🔴 LIVE — 911 is typed in and his friend dared him to press call.
-He never presses it. Or does he? The tension restarts every ~65 minutes.
+**Description (SESSION LAW 2026-12-01 — one line only, the title itself):**
+His Friend DARED Him 😱 911 Is Already Dialed 🔴 LIVE
 
-▶ The full loop runs nonstop. Stay to the end of a cycle — that's when his
-finger gets closest.
+**Tags / Latency / DVR / pin / poll:** identical to the video 1 pack
+above. **Category:** never set (leave as born). **Loop boundary for video 2:** ~65 min after live (its cycle is 64:49).
 
-New cycle every ~65 minutes. Streamed in segments; each segment is saved
-publicly so you can rewatch any cycle.
+## Session law (Habl, 2026-12-01 — from the winners' inspection: LOPLUP 7, Malik Umer Daraz, Yicunlang ART)
 
-**Tags / Category / Latency / DVR / pin / poll:** identical to the video 1 pack
-above. **Loop boundary for video 2:** ~65 min after live (its cycle is 64:49).
+- **Sessions run 1–2 hours.** The stream code caps every broadcast at exactly 2h (`SEGMENT_SECONDS=7200` in scripts/stream.sh); the old 5h30 cap is retired. Nobody winning runs marathons — sessions END and a new one is born.
+- **Boundary rule (as it stands):** at each loop-cycle boundary (v1 ≈54 min, v2 ≈65 min), ≥10 watching = keep running; ≤9 = end and rebirth with full setup.
+- **Fade rule:** once a session has been kept at a boundary, if watching sits at ≤7 for 10 straight minutes, end it and rebirth.
+- **Description:** one line only (the title itself) — or none. **Category:** never set by us. **Tags / pin / poll:** unchanged.
+- **Replays:** finished segments go PRIVATE, EXCEPT segment 6 (GW4H6PzS3Io, the most-viewed) which stays PUBLIC forever by Habl's decision (he flipped it himself 2026-12-01 to gain views).
