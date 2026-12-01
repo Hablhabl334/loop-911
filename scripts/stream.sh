@@ -13,9 +13,21 @@
 # 10s pause. YouTube's grace window reattaches a quick reconnect to the
 # SAME broadcast, so a drop no longer ends the broadcast early. Elapsed
 # time is tracked across attempts so the total never exceeds the cap.
+#
+# DUAL-PUSH (added 2026-12-01, Habl's order): the channel's broadcasts are
+# dual-format objects whose vertical source is "Encoder", and YouTube
+# will not start such a broadcast until BOTH ingests are fed (proven live
+# 2026-12-01: main-only feed blocked on the vertical, vertical-only feed
+# blocked on the horizontal). So one encode is pushed to BOTH keys at
+# once via ffmpeg's tee muxer: YOUTUBE_MAIN_KEY (the Default stream key,
+# the main/horizontal slot) and YOUTUBE_STREAM_KEY (which now holds the
+# Vertical stream key's value, the vertical slot). onfail=ignore keeps
+# one leg's failure from killing the other mid-segment; the Studio panes
+# are the leg monitors.
 set -euo pipefail
 
 : "${YOUTUBE_STREAM_KEY:?missing YOUTUBE_STREAM_KEY}"
+: "${YOUTUBE_MAIN_KEY:?missing YOUTUBE_MAIN_KEY}"
 
 VIDEO_FILE="${VIDEO_FILE:-video.mp4}"
 # Material is looped LOOP_COUNT+1 times (plenty for either video), and
@@ -25,7 +37,9 @@ VIDEO_FILE="${VIDEO_FILE:-video.mp4}"
 # workflow's 355-min timeout and GitHub's 360-min wall.
 LOOP_COUNT="${LOOP_COUNT:-6}"
 SEGMENT_SECONDS="${SEGMENT_SECONDS:-7200}"
-RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
+RTMP_URL_MAIN="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_MAIN_KEY}"
+RTMP_URL_VERT="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
+TEE_URL="[f=flv:onfail=ignore]${RTMP_URL_MAIN}|[f=flv:onfail=ignore]${RTMP_URL_VERT}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-6}"
 
 # Integrity gate (added 2026-11-30): never stream a corrupt stitch.
@@ -58,14 +72,16 @@ while true; do
   # Source: 480x854 vertical. Upscale to 1080x1920 so YouTube assigns the HD
   # bitrate ladder. Stream-time re-encode, x264 veryfast, 2s keyframes
   # (YouTube live requirement), 6000 kbps (inside the 1080p30 live range).
+  # One encode, TWO pushes (tee): main key + vertical key, same frames.
   FFMPEG_RC=0
   ffmpeg -hide_banner -loglevel warning -stats \
     -re -stream_loop "${LOOP_COUNT}" -i "${VIDEO_FILE}" -t "${REMAINING}" \
+    -map 0:v:0 -map 0:a:0 \
     -vf "scale=1080:1920:flags=lanczos,fps=30,format=yuv420p" \
     -c:v libx264 -preset veryfast -b:v 6000k -maxrate 6000k -bufsize 12000k \
     -g 60 -keyint_min 60 -sc_threshold 0 \
     -c:a aac -b:a 128k -ar 44100 \
-    -f flv "${RTMP_URL}" || FFMPEG_RC=$?
+    -f tee "${TEE_URL}" || FFMPEG_RC=$?
   if [ "${FFMPEG_RC}" -eq 0 ]; then
     echo "Broadcast segment finished cleanly."
     break
