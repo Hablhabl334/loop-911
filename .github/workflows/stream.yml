@@ -49,6 +49,7 @@ jobs:
       - name: Stream one broadcast segment
         env:
           YOUTUBE_STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
+          YOUTUBE_MAIN_KEY: ${{ secrets.YOUTUBE_MAIN_KEY }}
           GATE_MIN_BYTES: ${{ env.GATE_MIN_BYTES }}
           GATE_DUR_MIN: ${{ env.GATE_DUR_MIN }}
           GATE_DUR_MAX: ${{ env.GATE_DUR_MAX }}
