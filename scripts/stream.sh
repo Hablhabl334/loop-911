@@ -28,14 +28,19 @@ RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_STREAM_KEY}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-6}"
 
 # Integrity gate (added 2026-11-30): never stream a corrupt stitch.
-# The proven video is ~195 MB and 3236s; refuse loudly if either is off.
+# The proven video 1 is ~195 MB and 3236s; refuse loudly if either is off.
+# Gate bounds are per-video envs set by stream.yml from video-choice.txt
+# (added 2026-12-01 for the video 2 test); the defaults are video 1's.
+GATE_MIN_BYTES="${GATE_MIN_BYTES:-100000000}"
+GATE_DUR_MIN="${GATE_DUR_MIN:-3100}"
+GATE_DUR_MAX="${GATE_DUR_MAX:-3400}"
 if [ ! -f "${VIDEO_FILE}" ]; then echo "FAIL: ${VIDEO_FILE} missing"; exit 1; fi
 SIZE=$(stat -c%s "${VIDEO_FILE}")
 echo "video size: ${SIZE} bytes"
-if [ "${SIZE}" -lt 100000000 ]; then echo "FAIL: video too small - corrupt download/stitch"; exit 1; fi
+if [ "${SIZE}" -lt "${GATE_MIN_BYTES}" ]; then echo "FAIL: video too small - corrupt download/stitch"; exit 1; fi
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "${VIDEO_FILE}")
 echo "video duration: ${DUR}s"
-awk "BEGIN{exit !(${DUR} > 3100 && ${DUR} < 3400)}" || { echo "FAIL: unexpected duration"; exit 1; }
+awk "BEGIN{exit !(${DUR} > ${GATE_DUR_MIN} && ${DUR} < ${GATE_DUR_MAX})}" || { echo "FAIL: unexpected duration"; exit 1; }
 
 START_TS=$(date +%s)
 ATTEMPT=0

@@ -48,3 +48,20 @@ were prepared but are NOT to be uploaded.
   older segments may be made private — money already earned is kept;
   privating only stops future views (and removes those hours from the
   qualification counter, which no longer matters once accepted).
+
+## Video 2 pack (added 2026-12-01 — the dare video; used when video-choice.txt = v2)
+
+**Title:** His Friend DARED Him 😱 911 Is Already Dialed 🔴 LIVE
+
+**Description:**
+🔴 LIVE — 911 is typed in and his friend dared him to press call.
+He never presses it. Or does he? The tension restarts every ~65 minutes.
+
+▶ The full loop runs nonstop. Stay to the end of a cycle — that's when his
+finger gets closest.
+
+New cycle every ~65 minutes. Streamed in segments; each segment is saved
+publicly so you can rewatch any cycle.
+
+**Tags / Category / Latency / DVR / pin / poll:** identical to the video 1 pack
+above. **Loop boundary for video 2:** ~65 min after live (its cycle is 64:49).
