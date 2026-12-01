@@ -32,13 +32,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download assets --pattern "video.mp4.part-*" --dir parts
-          cat parts/video.mp4.part-00 parts/video.mp4.part-01 parts/video.mp4.part-02 parts/video.mp4.part-03 > video.mp4
+          CHOICE=$(tr -d '[:space:]' < video-choice.txt 2>/dev/null || echo v1)
+          echo "video choice: $CHOICE"
+          if [ "$CHOICE" = "v2" ]; then
+            gh release download assets --pattern "video2.mp4.part-*" --dir parts
+            cat parts/video2.mp4.part-00 parts/video2.mp4.part-01 parts/video2.mp4.part-02 parts/video2.mp4.part-03 > video.mp4
+            echo "GATE_MIN_BYTES=10000000" >> "$GITHUB_ENV"
+            echo "GATE_DUR_MIN=3800" >> "$GITHUB_ENV"
+            echo "GATE_DUR_MAX=3980" >> "$GITHUB_ENV"
+          else
+            gh release download assets --pattern "video.mp4.part-*" --dir parts
+            cat parts/video.mp4.part-00 parts/video.mp4.part-01 parts/video.mp4.part-02 parts/video.mp4.part-03 > video.mp4
+          fi
           ls -la video.mp4
 
       - name: Stream one broadcast segment
         env:
           YOUTUBE_STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
+          GATE_MIN_BYTES: ${{ env.GATE_MIN_BYTES }}
+          GATE_DUR_MIN: ${{ env.GATE_DUR_MIN }}
+          GATE_DUR_MAX: ${{ env.GATE_DUR_MAX }}
         run: bash scripts/stream.sh
 
       - name: Hand over to the next segment
